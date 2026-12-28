@@ -1,5 +1,5 @@
 import axios from "axios";
-const baseURL = "http://localhost:3001/persons";
+const baseURL = "/api/persons";
 
 const getAllPeople = () => {
   const response = axios.get(baseURL);
@@ -16,8 +16,8 @@ const deletePerson = (id) => {
   return response.then((response) => response.data);
 };
 
-const updatePerson = (id, person) => {
-  const response = axios.put(`${baseURL}/${id}`, person);
+const updatePerson = (person) => {
+  const response = axios.put(`${baseURL}/${person.id}`, person);
   return response.then((response) => response.data);
 };
 

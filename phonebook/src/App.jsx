@@ -9,19 +9,25 @@ import "./index.css";
 
 const App = () => {
   const [persons, setPersons] = useState([]);
-  const [name, setName] = useState("");
-  const [number, setNumber] = useState("");
+  const [newName, setNewName] = useState("");
+  const [newNumber, setNewNumber] = useState("");
   const [filter, setFilter] = useState("");
-  const [message, setMessage] = useState("");
-  const [isError, setIsError] = useState(false);
+  const [notification, setNotification] = useState({ message: null });
 
   useEffect(() => {
     personService.getAllPeople().then((response) => setPersons(response));
   }, []);
 
-  const handleName = (event) => setName(event.target.value);
+  const triggerNotification = (message, isError = false) => {
+    setNotification({ message, isError });
+    setTimeout(() => {
+      setNotification({ message: null });
+    }, 5000);
+  };
 
-  const handleNumber = (event) => setNumber(event.target.value);
+  const handleName = (event) => setNewName(event.target.value);
+
+  const handleNumber = (event) => setNewNumber(event.target.value);
 
   const handleChange = (event) => {
     setFilter(event.target.value);
@@ -34,71 +40,66 @@ const App = () => {
 
   const handleOnSubmit = (event) => {
     event.preventDefault();
-    const newPerson = {
-      name: name,
-      number: number,
-    };
-    const existingPerson = persons.find(
-      (person) => person.name === newPerson.name,
-    );
+    const existingPerson = persons.find((person) => person.name === newName);
 
     if (existingPerson) {
-      if (
-        window.confirm(
-          `${name} is already added to phonebook, replace the old number with a new one?`,
-        )
-      )
-        personService
-          .updatePerson(existingPerson.id, newPerson)
-          .then((response) =>
-            setPersons(
-              persons.map((person) => {
-                person.id === response.id ? response : person;
-              }),
-            ),
-          )
-          .catch((error) => {
-            setMessage(
-              `Information of ${existingPerson.name} has already been removed from server`,
-            );
-            setIsError(true);
-            setTimeout(() => {
-              setMessage(null);
-            }, 5000);
-            persons.filter((person) => person.id !== existingPerson.id);
-          });
-    } else
-      personService.create(newPerson).then((createdPerson) => {
+      updatePerson(existingPerson);
+      return;
+    }
+
+    personService
+      .create({ name: newName, number: newNumber })
+      .then((createdPerson) => {
         setPersons(persons.concat(createdPerson));
-        setMessage(`Added ${createdPerson.name}`);
-        setIsError(false);
-        setTimeout(() => {
-          setMessage(null);
-        }, 5000);
+        triggerNotification(`Added ${createdPerson.name}`);
       });
-    setName("");
-    setNumber("");
+    setNewName("");
+    setNewNumber("");
   };
 
-  const handleOnDelete = (id) => {
-    const personToDelete = persons.find((person) => person.id === id);
-    if (window.confirm(`Delete ${personToDelete.name}?`)) {
+  const updatePerson = (person) => {
+    const ok = window.confirm(
+      `${newName} is already added to phonebook, replace the old number with a new one?`,
+    );
+    if (ok) {
       personService
-        .deletePerson(id)
-        .then((response) =>
-          setPersons(persons.filter((person) => person.id !== response.id)),
-        );
+        .updatePerson({ ...person, number: newNumber })
+        .then((updatedPerson) => {
+          setPersons(
+            persons.map((p) => (p.id === updatedPerson.id ? updatedPerson : p)),
+          );
+          triggerNotification(`Phonenumber of ${updatedPerson.name} updated!`);
+          setNewName("");
+          setNewNumber("");
+        })
+        .catch((error) => {
+          triggerNotification(
+            `Information of ${person.name} has already been removed from server`,
+            true,
+          );
+          setPersons(persons.filter((p) => p.name !== person.name));
+        });
+    }
+  };
+
+  const handleOnDelete = (person) => {
+    if (window.confirm(`Delete ${person.name} ?`)) {
+      personService
+        .deletePerson(person.id)
+        .then(() => setPersons(persons.filter((p) => p.id !== person.id)));
+
+      triggerNotification(`Deleted ${person.name}`);
     }
   };
 
   return (
     <div>
       <h2>Phonebook</h2>
-      <Notification message={message} isError={isError} />
+      <Notification notification={notification} />
       <Filter value={filter} onChange={handleChange} />
       <EntryForm
-        name={name}
-        number={number}
+        name={newName}
+        number={newNumber}
         numberHandler={handleNumber}
         nameHandler={handleName}
         onSubmit={handleOnSubmit}
