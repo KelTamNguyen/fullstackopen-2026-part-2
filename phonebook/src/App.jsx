@@ -52,6 +52,9 @@ const App = () => {
       .then((createdPerson) => {
         setPersons(persons.concat(createdPerson));
         triggerNotification(`Added ${createdPerson.name}`);
+      })
+      .catch((error) => {
+        triggerNotification(error.response.data.error, true);
       });
     setNewName("");
     setNewNumber("");
@@ -73,11 +76,12 @@ const App = () => {
           setNewNumber("");
         })
         .catch((error) => {
-          triggerNotification(
-            `Information of ${person.name} has already been removed from server`,
-            true,
-          );
-          setPersons(persons.filter((p) => p.name !== person.name));
+          // triggerNotification(
+          //   `Information of ${person.name} has already been removed from server`,
+          //   true,
+          // );
+          // setPersons(persons.filter((p) => p.name !== person.name));
+          triggerNotification(error.response.data.error, true);
         });
     }
   };
